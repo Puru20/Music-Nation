@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    @apply bg-neutral-950 text-neutral-200;
+  }
+
+  a {
+    @apply text-neutral-200;
+  }
+}
+
