@@ -6,6 +6,7 @@ export type AppUser = {
   id?: string
   _id?: string
   name?: string
+  username?: string
   email?: string
   role?: 'User' | 'Artist' | string
   avatarUrl?: string
@@ -32,8 +33,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null)
 
   const role = useMemo(() => {
-    if (!user?.role) return null
-    return user.role === 'Artist' ? 'Artist' : 'User'
+    const rawRole = user?.role?.toString().toLowerCase()
+    if (!rawRole) return null
+    return rawRole === 'artist' ? 'Artist' : 'User'
   }, [user?.role])
 
   const refreshUser = useCallback(async () => {
@@ -41,7 +43,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null)
     try {
       const me = await authService.getCurrentUser()
-      setUser(me)
+      const normalized = me?.user ?? me
+      setUser(normalized)
     } catch (e) {
       setUser(null)
       setError(getApiErrorMessage(e))

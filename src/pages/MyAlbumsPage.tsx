@@ -20,12 +20,9 @@ export function MyAlbumsPage() {
     void (async () => {
       try {
         const data = await artistService.getMyAlbums({ page, limit: PAGE_SIZE })
-        const items = data?.items ?? data?.results ?? data?.data ?? []
-        const total = data?.total ?? data?.totalItems
-        const pages =
-          data?.pages ?? data?.totalPages ?? (typeof total === 'number' ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : 1)
-        setAlbums(Array.isArray(items) ? items : [])
-        setTotalPages(typeof pages === 'number' ? pages : 1)
+        const items = Array.isArray(data) ? data : []
+        setAlbums(items)
+        setTotalPages(1)
       } catch (e) {
         setError((e as any)?.message ?? 'Failed to load albums.')
       } finally {

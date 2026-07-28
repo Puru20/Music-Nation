@@ -5,7 +5,7 @@ import axios, { AxiosError, type AxiosInstance } from 'axios'
 axios.defaults.withCredentials = true
 
 const baseURL =
-  import.meta.env.VITE_API_BASE_URL?.toString().trim() || ''
+  import.meta.env.VITE_API_BASE_URL?.toString().trim() || 'https://music-nation-backend.onrender.com/api'
 
 export const api: AxiosInstance = axios.create({
   baseURL,

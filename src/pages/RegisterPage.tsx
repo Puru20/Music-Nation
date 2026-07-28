@@ -7,9 +7,11 @@ import { getApiErrorMessage } from '../services/apiClient'
 import { useToasts } from '../contexts/ToastContext'
 
 type RegisterFormValues = {
+  username?: string
   name?: string
   email: string
   password: string
+  role?: string
 }
 
 export function RegisterPage() {
@@ -23,12 +25,18 @@ export function RegisterPage() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<RegisterFormValues>({ defaultValues: { name: '', email: '', password: '' } })
+  } = useForm<RegisterFormValues>({ defaultValues: { username: '', name: '', email: '', password: '', role: 'user' } })
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitting(true)
     try {
-      await registerUser(values)
+      await registerUser({
+        username: values.username || values.name,
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        role: values.role || 'user',
+      })
       navigate('/home', { replace: true })
     } catch (e) {
       addToast('error', getApiErrorMessage(e))
@@ -49,8 +57,22 @@ export function RegisterPage() {
 
         <form className="mt-5 flex flex-col gap-4" onSubmit={onSubmit}>
           <div>
+            <label className="text-sm text-neutral-200" htmlFor="username">
+              Username
+            </label>
+            <input
+              id="username"
+              type="text"
+              autoComplete="username"
+              className="mt-2 w-full rounded-lg border border-white/10 bg-neutral-900/40 px-3 py-2 text-neutral-100 outline-none focus:border-spotify-green/40"
+              {...register('username', { required: 'Username is required' })}
+            />
+            {errors.username ? <p className="mt-1 text-xs text-red-400">{errors.username.message}</p> : null}
+          </div>
+
+          <div>
             <label className="text-sm text-neutral-200" htmlFor="name">
-              Name (optional)
+              Display Name (optional)
             </label>
             <input
               id="name"
@@ -88,6 +110,20 @@ export function RegisterPage() {
               {...register('password', { required: 'Password is required' })}
             />
             {errors.password ? <p className="mt-1 text-xs text-red-400">{errors.password.message}</p> : null}
+          </div>
+
+          <div>
+            <label className="text-sm text-neutral-200" htmlFor="role">
+              Role
+            </label>
+            <select
+              id="role"
+              className="mt-2 w-full rounded-lg border border-white/10 bg-neutral-900/40 px-3 py-2 text-neutral-100 outline-none focus:border-spotify-green/40"
+              {...register('role')}
+            >
+              <option value="user">User</option>
+              <option value="artist">Artist</option>
+            </select>
           </div>
 
           <button

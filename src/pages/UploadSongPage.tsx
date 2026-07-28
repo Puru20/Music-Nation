@@ -5,14 +5,10 @@ import { motion } from 'framer-motion'
 import { FaUpload } from 'react-icons/fa'
 import { useToasts } from '../contexts/ToastContext'
 import { artistService } from '../services/artistService'
-import { EmptyState } from '../components/EmptyState'
 
 type UploadSongFormValues = {
   title: string
-  thumbnail: FileList
-  audio: FileList
-  albumId?: string
-  genre?: string
+  music: FileList
 }
 
 export function UploadSongPage() {
@@ -20,9 +16,7 @@ export function UploadSongPage() {
   const { addToast } = useToasts()
 
   const [progress, setProgress] = useState(0)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [albums, setAlbums] = useState<any[]>([])
-  const [albumsLoading, setAlbumsLoading] = useState(true)
+  const [selectedMusicName, setSelectedMusicName] = useState<string | null>(null)
 
   const {
     register,
@@ -30,54 +24,32 @@ export function UploadSongPage() {
     watch,
     formState: { errors },
   } = useForm<UploadSongFormValues>({
-    defaultValues: { title: '', albumId: '', genre: '' } as any,
+    defaultValues: { title: '' },
   })
 
-  const thumbnailFiles = watch('thumbnail')
+  const musicFiles = watch('music')
 
   useEffect(() => {
-    const file = thumbnailFiles?.[0]
-    if (!file) return
-    const url = URL.createObjectURL(file)
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [thumbnailFiles])
-
-  useEffect(() => {
-    setAlbumsLoading(true)
-    void (async () => {
-      try {
-        const data = await artistService.getMyAlbums({ page: 1, limit: 50 })
-        const items = data?.items ?? data?.results ?? data?.data ?? []
-        setAlbums(Array.isArray(items) ? items : [])
-      } catch {
-        setAlbums([])
-      } finally {
-        setAlbumsLoading(false)
-      }
-    })()
-  }, [])
+    const file = musicFiles?.[0]
+    setSelectedMusicName(file ? file.name : null)
+  }, [musicFiles])
 
   const canSubmit = useMemo(() => {
-    const hasThumb = !!thumbnailFiles?.[0]
-    const audioFile = watch('audio')?.[0]
-    return hasThumb && !!audioFile
-  }, [thumbnailFiles, watch])
+    const hasMusic = !!musicFiles?.[0]
+    const title = watch('title')?.trim()
+    return hasMusic && !!title
+  }, [musicFiles, watch])
 
   const onSubmit = handleSubmit(async (values) => {
-    const thumbnail = values.thumbnail?.[0]
-    const audio = values.audio?.[0]
-    if (!thumbnail || !audio) {
-      addToast('error', 'Please select thumbnail and audio files.')
+    const music = values.music?.[0]
+    if (!music) {
+      addToast('error', 'Please select a music file.')
       return
     }
 
     const formData = new FormData()
     formData.append('title', values.title)
-    formData.append('thumbnail', thumbnail)
-    formData.append('audio', audio)
-    if (values.genre?.trim()) formData.append('genre', values.genre.trim())
-    if (values.albumId) formData.append('albumId', values.albumId)
+    formData.append('music', music)
 
     setProgress(0)
     try {
@@ -99,7 +71,7 @@ export function UploadSongPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h2 className="text-xl font-semibold text-neutral-50">Upload Song</h2>
-        <p className="mt-1 text-sm text-neutral-400">Add a track with thumbnail + audio.</p>
+        <p className="mt-1 text-sm text-neutral-400">Send your track to the music API using the required music field.</p>
       </div>
 
       <form onSubmit={onSubmit} className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-glow">
@@ -114,71 +86,18 @@ export function UploadSongPage() {
             {errors.title ? <p className="mt-1 text-xs text-red-400">{errors.title.message}</p> : null}
           </div>
 
-          <div>
-            <label className="block text-sm text-neutral-200">Thumbnail</label>
-            <input
-              type="file"
-              accept="image/*"
-              className="mt-2 w-full text-sm text-neutral-200"
-              {...register('thumbnail', { required: 'Thumbnail is required' })}
-            />
-            {errors.thumbnail ? <p className="mt-1 text-xs text-red-400">{errors.thumbnail.message}</p> : null}
-
-            {previewUrl ? (
-              <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-neutral-900 p-2">
-                <img src={previewUrl} alt="Thumbnail preview" className="h-28 w-full object-cover" />
-              </div>
-            ) : null}
-          </div>
-
-          <div>
-            <label className="block text-sm text-neutral-200">Audio File</label>
+          <div className="sm:col-span-2">
+            <label className="block text-sm text-neutral-200">Music File</label>
             <input
               type="file"
               accept="audio/*"
               className="mt-2 w-full text-sm text-neutral-200"
-              {...register('audio', { required: 'Audio file is required' })}
+              {...register('music', { required: 'Music file is required' })}
             />
-            {errors.audio ? <p className="mt-1 text-xs text-red-400">{errors.audio.message}</p> : null}
+            {errors.music ? <p className="mt-1 text-xs text-red-400">{errors.music.message}</p> : null}
+            {selectedMusicName ? <p className="mt-2 text-xs text-neutral-400">Selected: {selectedMusicName}</p> : null}
           </div>
 
-          <div>
-            <label className="block text-sm text-neutral-200">Album (optional)</label>
-            {albumsLoading ? (
-              <div className="mt-2 h-10 rounded-lg border border-white/10 bg-neutral-900/40" />
-            ) : albums.length ? (
-              <select
-                className="mt-2 w-full rounded-lg border border-white/10 bg-neutral-900/40 px-3 py-2 text-neutral-100 outline-none focus:border-spotify-green/40"
-                defaultValue=""
-                {...register('albumId')}
-              >
-                <option value="">No album</option>
-                {albums.map((a) => {
-                  const id = a._id ?? a.id
-                  const name = a.title ?? a.name ?? 'Album'
-                  return (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  )
-                })}
-              </select>
-            ) : (
-              <div className="mt-2">
-                <EmptyState title="No albums found" description="Create an album first or upload without selecting one." />
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-sm text-neutral-200">Genre</label>
-            <input
-              type="text"
-              className="mt-2 w-full rounded-lg border border-white/10 bg-neutral-900/40 px-3 py-2 text-neutral-100 outline-none focus:border-spotify-green/40"
-              {...register('genre')}
-              placeholder="e.g. Pop, Hip-Hop, Rock..."
-            />
-          </div>
         </div>
 
         <div className="mt-6">

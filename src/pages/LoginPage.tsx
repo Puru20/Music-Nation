@@ -7,7 +7,7 @@ import { getApiErrorMessage } from '../services/apiClient'
 import { useToasts } from '../contexts/ToastContext'
 
 type LoginFormValues = {
-  email: string
+  usernameOrEmail: string
   password: string
 }
 
@@ -25,13 +25,17 @@ export function LoginPage() {
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormValues>({
-    defaultValues: { email: '', password: '' },
+    defaultValues: { usernameOrEmail: '', password: '' },
   })
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitting(true)
     try {
-      await login(values)
+      const payload = {
+        password: values.password,
+        ...(values.usernameOrEmail.includes('@') ? { email: values.usernameOrEmail } : { username: values.usernameOrEmail }),
+      }
+      await login(payload)
       navigate(from, { replace: true })
     } catch (e) {
       addToast('error', getApiErrorMessage(e))
@@ -52,17 +56,17 @@ export function LoginPage() {
 
         <form className="mt-5 flex flex-col gap-4" onSubmit={onSubmit}>
           <div>
-            <label className="text-sm text-neutral-200" htmlFor="email">
-              Email
+            <label className="text-sm text-neutral-200" htmlFor="usernameOrEmail">
+              Username or Email
             </label>
             <input
-              id="email"
-              type="email"
-              autoComplete="email"
+              id="usernameOrEmail"
+              type="text"
+              autoComplete="username"
               className="mt-2 w-full rounded-lg border border-white/10 bg-neutral-900/40 px-3 py-2 text-neutral-100 outline-none focus:border-spotify-green/40"
-              {...register('email', { required: 'Email is required' })}
+              {...register('usernameOrEmail', { required: 'Username or email is required' })}
             />
-            {errors.email ? <p className="mt-1 text-xs text-red-400">{errors.email.message}</p> : null}
+            {errors.usernameOrEmail ? <p className="mt-1 text-xs text-red-400">{errors.usernameOrEmail.message}</p> : null}
           </div>
 
           <div>

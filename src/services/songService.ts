@@ -1,14 +1,24 @@
 import { api } from './apiClient'
 
 const ENDPOINTS = {
-  songs: '/songs',
-  trending: '/songs/trending',
-  latest: '/songs/latest',
-  featured: '/songs/featured',
-  recommended: '/songs/recommended',
-  search: '/songs/search',
-  details: (songId: string) => `/songs/${songId}`,
+  music: '/music/',
+  album: '/music/album',
+  albumDetails: (albumId: string) => `/music/album/${albumId}`,
+  songDetails: (songId: string) => `/music/${songId}`,
 } as const
+
+const toArray = (payload: unknown): any[] => {
+  if (Array.isArray(payload)) return payload
+  if (!payload || typeof payload !== 'object') return []
+
+  const maybe = payload as Record<string, unknown>
+  if (Array.isArray(maybe.items)) return maybe.items as any[]
+  if (Array.isArray(maybe.results)) return maybe.results as any[]
+  if (Array.isArray(maybe.data)) return maybe.data as any[]
+  if (Array.isArray(maybe.songs)) return maybe.songs as any[]
+  if (Array.isArray(maybe.musics)) return maybe.musics as any[]
+  return []
+}
 
 export type Song = {
   _id?: string
@@ -27,11 +37,16 @@ export type Song = {
 }
 
 export const songService = {
-  getFeaturedSongs: () => api.get(ENDPOINTS.featured).then((r) => r.data),
-  getTrendingSongs: () => api.get(ENDPOINTS.trending).then((r) => r.data),
-  getLatestSongs: () => api.get(ENDPOINTS.latest).then((r) => r.data),
-  getRecommendedSongs: () => api.get(ENDPOINTS.recommended).then((r) => r.data),
-  searchSongs: (query: string) => api.get(ENDPOINTS.search, { params: { q: query } }).then((r) => r.data),
-  getSongDetails: (songId: string) => api.get(ENDPOINTS.details(songId)).then((r) => r.data),
+  getFeaturedSongs: () => api.get(ENDPOINTS.music).then((r) => toArray(r.data)),
+  getTrendingSongs: () => api.get(ENDPOINTS.music).then((r) => toArray(r.data)),
+  getLatestSongs: () => api.get(ENDPOINTS.music).then((r) => toArray(r.data)),
+  getRecommendedSongs: () => api.get(ENDPOINTS.music).then((r) => toArray(r.data)),
+  searchSongs: (query: string) => api.get(ENDPOINTS.music, { params: { q: query } }).then((r) => toArray(r.data)),
+  getSongDetails: async (songId: string) => {
+    const songs = await api.get(ENDPOINTS.music).then((r) => toArray(r.data))
+    const match = songs.find((song: any) => String(song._id ?? song.id) === String(songId))
+    if (match) return match
+    throw new Error('Song not found')
+  },
 }
 

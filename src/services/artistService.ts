@@ -2,15 +2,27 @@ import type { AxiosProgressEvent } from 'axios'
 import { api } from './apiClient'
 
 const ENDPOINTS = {
-  // Artist dashboard + profile
-  dashboard: '/artist/dashboard',
+  dashboard: '/music/',
   profile: (artistId: string) => `/artists/${artistId}`,
-  // Artist-owned resources
-  mySongs: '/artist/songs',
-  myAlbums: '/artist/albums',
-  uploadSong: '/artist/upload-song',
-  createAlbum: '/artist/create-album',
+  mySongs: '/music/',
+  myAlbums: '/music/album',
+  uploadSong: '/music/upload',
+  createAlbum: '/music/album',
 } as const
+
+const toArray = (payload: unknown): any[] => {
+  if (Array.isArray(payload)) return payload
+  if (!payload || typeof payload !== 'object') return []
+
+  const maybe = payload as Record<string, unknown>
+  if (Array.isArray(maybe.items)) return maybe.items as any[]
+  if (Array.isArray(maybe.results)) return maybe.results as any[]
+  if (Array.isArray(maybe.data)) return maybe.data as any[]
+  if (Array.isArray(maybe.songs)) return maybe.songs as any[]
+  if (Array.isArray(maybe.musics)) return maybe.musics as any[]
+  if (Array.isArray(maybe.albums)) return maybe.albums as any[]
+  return []
+}
 
 export type ArtistProfile = {
   _id?: string
@@ -49,11 +61,22 @@ export type UploadSongPayload = {
 
 export const artistService = {
   getArtistProfile: (artistId: string) => api.get(ENDPOINTS.profile(artistId)).then((r) => r.data),
-  getDashboardStats: () => api.get(ENDPOINTS.dashboard).then((r) => r.data),
+  getDashboardStats: async () => {
+    const [songs, albums] = await Promise.all([
+      api.get(ENDPOINTS.mySongs).then((r) => toArray(r.data)),
+      api.get(ENDPOINTS.myAlbums).then((r) => toArray(r.data)),
+    ])
+
+    return {
+      totalSongs: songs.length,
+      totalAlbums: albums.length,
+      recentUploads: songs.slice(0, 3),
+    }
+  },
   getMySongs: (params?: { page?: number; limit?: number }) =>
-    api.get(ENDPOINTS.mySongs, { params }).then((r) => r.data),
+    api.get(ENDPOINTS.mySongs, { params }).then((r) => toArray(r.data)),
   getMyAlbums: (params?: { page?: number; limit?: number }) =>
-    api.get(ENDPOINTS.myAlbums, { params }).then((r) => r.data),
+    api.get(ENDPOINTS.myAlbums, { params }).then((r) => toArray(r.data)),
 
   uploadSong: (formData: FormData, onUploadProgress?: (progressEvent: AxiosProgressEvent) => void) =>
     api
@@ -63,7 +86,6 @@ export const artistService = {
       })
       .then((r) => r.data),
 
-  createAlbum: (formData: FormData) =>
-    api.post(ENDPOINTS.createAlbum, formData, { headers: { 'Content-Type': 'multipart/form-data' } }).then((r) => r.data),
+  createAlbum: (payload: { title: string; musics: string[] }) => api.post(ENDPOINTS.createAlbum, payload).then((r) => r.data),
 }
 

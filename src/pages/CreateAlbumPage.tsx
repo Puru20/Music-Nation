@@ -8,40 +8,26 @@ import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Loader'
 
 type CreateAlbumFormValues = {
-  albumName: string
-  cover: FileList
-  description: string
+  title: string
 }
 
 export function CreateAlbumPage() {
   const navigate = useNavigate()
 
   const { register, handleSubmit, watch, formState: { errors } } = useForm<CreateAlbumFormValues>({
-    defaultValues: { albumName: '', description: '' } as any,
+    defaultValues: { title: '' },
   })
-
-  const coverFiles = watch('cover')
-  const [coverPreview, setCoverPreview] = useState<string | null>(null)
 
   const [songs, setSongs] = useState<any[]>([])
   const [songsLoading, setSongsLoading] = useState(true)
   const [selectedSongIds, setSelectedSongIds] = useState<string[]>([])
 
   useEffect(() => {
-    const file = coverFiles?.[0]
-    if (!file) return
-    const url = URL.createObjectURL(file)
-    setCoverPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [coverFiles])
-
-  useEffect(() => {
     setSongsLoading(true)
     void (async () => {
       try {
         const data = await artistService.getMySongs({ page: 1, limit: 200 })
-        const items = data?.items ?? data?.results ?? data?.data ?? []
-        setSongs(Array.isArray(items) ? items : [])
+        setSongs(Array.isArray(data) ? data : [])
       } catch {
         setSongs([])
       } finally {
@@ -52,21 +38,12 @@ export function CreateAlbumPage() {
 
   const selectedCount = selectedSongIds.length
   const canSubmit = useMemo(() => {
-    return selectedCount > 0 && !!coverFiles?.[0] && !!(watch('albumName')?.trim?.() ?? watch('albumName'))
-  }, [coverFiles, selectedCount, watch])
+    return selectedCount > 0 && !!(watch('title')?.trim?.() ?? watch('title'))
+  }, [selectedCount, watch])
 
   const onSubmit = handleSubmit(async (values) => {
-    const coverFile = values.cover?.[0]
-    if (!coverFile) return
-
-    const formData = new FormData()
-    formData.append('albumName', values.albumName)
-    formData.append('description', values.description ?? '')
-    formData.append('cover', coverFile)
-    selectedSongIds.forEach((id) => formData.append('songIds', id))
-
     try {
-      await artistService.createAlbum(formData)
+      await artistService.createAlbum({ title: values.title, musics: selectedSongIds })
       navigate('/artist/my-albums')
     } catch (e) {
       // The upload/create APIs should throw on non-2xx; surface a readable message later via Toast.
@@ -85,36 +62,15 @@ export function CreateAlbumPage() {
       </div>
 
       <form onSubmit={onSubmit} className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-glow">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className="block text-sm text-neutral-200">Album Name</label>
+        <div className="grid gap-5">
+          <div>
+            <label className="block text-sm text-neutral-200">Album Title</label>
             <input
               type="text"
               className="mt-2 w-full rounded-lg border border-white/10 bg-neutral-900/40 px-3 py-2 text-neutral-100 outline-none focus:border-spotify-green/40"
-              {...register('albumName', { required: 'Album name is required' })}
+              {...register('title', { required: 'Album title is required' })}
             />
-            {errors.albumName ? <p className="mt-1 text-xs text-red-400">{errors.albumName.message}</p> : null}
-          </div>
-
-          <div>
-            <label className="block text-sm text-neutral-200">Cover Image</label>
-            <input type="file" accept="image/*" className="mt-2 w-full text-sm text-neutral-200" {...register('cover', { required: 'Cover image is required' })} />
-            {errors.cover ? <p className="mt-1 text-xs text-red-400">{errors.cover.message}</p> : null}
-
-            {coverPreview ? (
-              <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-neutral-900 p-2">
-                <img src={coverPreview} alt="Cover preview" className="h-28 w-full object-cover" />
-              </div>
-            ) : null}
-          </div>
-
-          <div>
-            <label className="block text-sm text-neutral-200">Description</label>
-            <textarea
-              className="mt-2 min-h-[110px] w-full resize-none rounded-lg border border-white/10 bg-neutral-900/40 px-3 py-2 text-neutral-100 outline-none focus:border-spotify-green/40"
-              {...register('description')}
-              placeholder="Tell listeners about this release..."
-            />
+            {errors.title ? <p className="mt-1 text-xs text-red-400">{errors.title.message}</p> : null}
           </div>
         </div>
 
